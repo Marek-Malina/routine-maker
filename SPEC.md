@@ -74,8 +74,8 @@ Typickí používatelia:
 | **R5** Kedy je návšteva platná? | Ak začala **najneskôr** v nastavený čas príchodu (ak je nastavený) **a** trvala aspoň minimálnu dĺžku (ak je nastavená). Pri prebiehajúcej návšteve sa dĺžka ráta po aktuálny čas, takže pravidlo sa môže splniť, kým je používateľ ešte na mieste. |
 | **R6** Aké typy plánu existujú? | **A – Konkrétne dni:** používateľ vyberie dni Po – Ne a v každý vybraný deň má byť na mieste. **B – X-krát týždenne:** cieľ 1 – 7 návštev za týždeň v ľubovoľné dni. |
 | **R7** Koľko návštev sa ráta za jeden deň? | Najviac **jedna** platná návšteva na miesto za deň. Dve návštevy posilňovne v jeden deň sa pri pláne B neratajú ako 2. |
-| **R8** Aké stavy môže mať pravidlo v daný deň? | **Splnené:** dnes existuje platná návšteva. **Čaká:** ešte sa to dá stihnúť (čas príchodu neuplynul, alebo používateľ je práve na mieste a dobieha mu dĺžka, alebo pravidlo nemá čas príchodu a deň ešte neskončil). **Nesplnené:** už sa to nedá stihnúť. **Nenaplánované:** pri pláne A dnes nie je vybraný deň. Pri pláne B sa namiesto toho zobrazuje priebeh týždňa, napr. „2 / 3“. |
-| **R9** Ako sa počíta týždenná úspešnosť? | **Plán A:** splnené naplánované dni / naplánované dni. **Plán B:** min(dni s platnou návštevou, cieľ) / cieľ. **Celkovo:** súčet splnených / súčet požadovaných cez všetky miesta, zaokrúhlené na celé percentá. Rozpracovaný týždeň sa ukazuje priebežne. |
+| **R8** Aké stavy môže mať pravidlo v daný deň? | **Splnené:** dnes existuje platná návšteva. **Čaká:** ešte sa to dá stihnúť (čas príchodu neuplynul, alebo používateľ je práve na mieste a dobieha mu dĺžka, alebo pravidlo nemá čas príchodu a deň ešte neskončil). **Nesplnené:** už sa to nedá stihnúť. **Nenaplánované:** pri pláne A dnes nie je vybraný deň. Pri pláne B je deň *Splnený*, ak v ňom existuje platná návšteva, inak *Nenaplánovaný* (jednotlivý deň sa pri pláne B nedá „nesplniť“). Na karte sa pri pláne B zobrazuje priebeh týždňa, napr. „2 / 3“. |
+| **R9** Ako sa počíta týždenná úspešnosť? | **Plán A:** splnené naplánované dni / naplánované dni. **Plán B:** min(dni s platnou návštevou, cieľ) / cieľ. **Celkovo:** súčet splnených / súčet požadovaných cez všetky miesta, zaokrúhlené na celé percentá. V rozpracovanom týždni sa pri pláne A rátajú iba dni do dneška a dnešok len vtedy, keď je už *Splnený* alebo *Nesplnený*. Dni pred vytvorením miesta sa nerátajú. |
 | **R10** Mení zmena pravidla históriu? | Nie. Zmena platí od **aktuálneho dňa**. Uzavreté dni (včera a skôr) zostávajú tak, ako boli vyhodnotené. |
 | **R11** Kedy príde pripomienka? | Len ak má pravidlo nastavený čas príchodu, pripomienky sú pre miesto zapnuté, dnes je pravidlo relevantné (plán A: vybraný deň; plán B: týždenný cieľ ešte nie je splnený), používateľ práve nie je na mieste a dnes ešte nemá platnú návštevu. Predvolene **30 minút** pred časom príchodu, nastaviteľné 5 – 120 minút. |
 | **R12** Kedy príde denné zhrnutie? | Každý deň o **21:00**, ak existuje aspoň jedno miesto. |
@@ -112,6 +112,8 @@ Kritériá slúžia ako testovací plán. Polohu je možné simulovať v Android
 - **K3.3-a** História zobrazuje návštevy zoskupené podľa dní, najnovšie hore, s názvom miesta, časom príchodu, odchodu a dĺžkou.
 
 **4. Vyhodnotenie a zhrnutie**
+Kritériá K4.1-a až K4.1-d platia pre plán A, pri ktorom je daný deň vybraný.
+
 - **K4.1-a** Pravidlo „pred 8:00, aspoň 45 min“: príchod 7:40 a odchod 8:30 → *Splnené*.
 - **K4.1-b** To isté pravidlo: príchod 8:10 → *Nesplnené*.
 - **K4.1-c** To isté pravidlo: príchod 7:40 a odchod 8:00 (20 min) → *Nesplnené*.
