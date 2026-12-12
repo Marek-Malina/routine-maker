@@ -18,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -26,6 +28,7 @@ import sk.routinemaker.R
 import sk.routinemaker.ui.history.HistoryScreen
 import sk.routinemaker.ui.map.MapScreen
 import sk.routinemaker.ui.overview.OverviewScreen
+import sk.routinemaker.ui.places.PlaceEditScreen
 import sk.routinemaker.ui.places.PlacesScreen
 
 private data class BottomItem(
@@ -75,8 +78,43 @@ fun NavGraph() {
             modifier = Modifier.padding(innerPadding),
         ) {
             composable(Routes.OVERVIEW) { OverviewScreen() }
-            composable(Routes.MAP) { MapScreen() }
-            composable(Routes.PLACES) { PlacesScreen() }
+            composable(Routes.MAP) {
+                MapScreen(
+                    onAddPlace = { lat, lng -> navController.navigate(Routes.placeNew(lat, lng)) },
+                    onEditPlace = { id -> navController.navigate(Routes.placeEdit(id)) },
+                )
+            }
+            composable(Routes.PLACES) {
+                PlacesScreen(
+                    onEditPlace = { id -> navController.navigate(Routes.placeEdit(id)) },
+                    onAddPlace = {
+                        navController.navigate(Routes.MAP) {
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                )
+            }
+            composable(
+                route = Routes.PLACE_EDIT,
+                arguments = listOf(
+                    navArgument("placeId") {
+                        type = NavType.LongType
+                        defaultValue = -1L
+                    },
+                    navArgument("lat") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    },
+                    navArgument("lng") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    },
+                ),
+            ) { PlaceEditScreen(onDone = { navController.popBackStack() }) }
             composable(Routes.HISTORY) { HistoryScreen() }
         }
     }

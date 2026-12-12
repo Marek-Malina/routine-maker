@@ -7,7 +7,27 @@
     <string name="nav_history">História</string>
 
     <string name="screen_overview">Prehľad</string>
-    <string name="screen_map">Mapa</string>
-    <string name="screen_places">Miesta</string>
     <string name="screen_history">História</string>
+
+    <string name="map_limit_reached">Dosiahol si limit %1$d miest. Ďalšie miesto môžeš pridať po zmazaní niektorého z existujúcich.</string>
+
+    <string name="places_empty">Zatiaľ nemáš žiadne miesto. Pridaj ho na mape dlhým podržaním.</string>
+    <string name="places_add">Pridať miesto</string>
+
+    <string name="place_edit_title_new">Nové miesto</string>
+    <string name="place_edit_title_edit">Upraviť miesto</string>
+    <string name="place_edit_name">Názov</string>
+    <string name="place_edit_radius">Polomer zóny: %1$d m</string>
+    <string name="place_edit_move_hint">Polohu zmeníš dlhým podržaním na mape.</string>
+    <string name="place_edit_save">Uložiť</string>
+    <string name="place_edit_delete">Zmazať</string>
+    <string name="place_edit_back">Späť</string>
+    <string name="place_edit_error_name">Zadaj názov miesta.</string>
+    <string name="place_edit_error_radius">Polomer musí byť od %1$d do %2$d m.</string>
+    <string name="place_edit_error_limit">Dosiahol si limit %1$d miest.</string>
+
+    <string name="delete_dialog_title">Zmazať miesto?</string>
+    <string name="delete_dialog_text">Zmaže sa miesto, jeho pravidlo, všetky návštevy aj história vyhodnotení. Túto akciu nie je možné vrátiť.</string>
+    <string name="delete_dialog_confirm">Zmazať</string>
+    <string name="delete_dialog_cancel">Zrušiť</string>
 </resources>
