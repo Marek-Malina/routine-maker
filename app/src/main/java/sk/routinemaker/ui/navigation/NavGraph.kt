@@ -52,7 +52,7 @@ private val bottomItems = listOf(
 )
 
 @Composable
-fun NavGraph() {
+fun NavGraph(request: NavRequest? = null, onRequestHandled: () -> Unit = {}) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -72,6 +72,16 @@ fun NavGraph() {
         }
     }
     val start = startRoute ?: return
+
+    // Kliknutie na notifikáciu: Dnes (zhrnutie) alebo detail miesta (pripomienka). Pred onboardingom sa ignoruje.
+    LaunchedEffect(request) {
+        if (request == null) return@LaunchedEffect
+        if (start != Routes.ONBOARDING) {
+            navController.navigate(Routes.OVERVIEW) { popUpTo(Routes.OVERVIEW) { inclusive = true } }
+            if (request is NavRequest.Place) navController.navigate(Routes.placeEdit(request.placeId))
+        }
+        onRequestHandled()
+    }
 
     Scaffold(
         bottomBar = {

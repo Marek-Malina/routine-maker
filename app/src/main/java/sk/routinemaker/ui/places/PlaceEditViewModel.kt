@@ -1,5 +1,6 @@
 package sk.routinemaker.ui.places
 
+import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -20,6 +21,7 @@ import sk.routinemaker.data.repository.PlaceLimitReachedException
 import sk.routinemaker.data.repository.PlaceRepository
 import sk.routinemaker.domain.PlaceValidator
 import sk.routinemaker.domain.ValidationError
+import sk.routinemaker.scheduling.ScheduleCoordinator
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalTime
@@ -50,6 +52,7 @@ data class PlaceForm(
 class PlaceEditViewModel(
     savedStateHandle: SavedStateHandle,
     private val repository: PlaceRepository,
+    private val scheduleCoordinator: ScheduleCoordinator,
 ) : ViewModel() {
     private val _form = MutableStateFlow(PlaceForm())
     val form: StateFlow<PlaceForm> = _form.asStateFlow()
@@ -140,6 +143,12 @@ class PlaceEditViewModel(
         viewModelScope.launch {
             try {
                 repository.savePlace(place, rule)
+                try {
+                    scheduleCoordinator.rescheduleToday()
+                } catch (e: Exception) {
+                    // Miesto je uložené, pripomienky sa dorovnajú pri najbližšom catchUp().
+                    Log.w("PlaceEditViewModel", "rescheduleToday failed", e)
+                }
                 _saved.value = true
             } catch (e: PlaceLimitReachedException) {
                 _limitReached.value = true
@@ -169,7 +178,11 @@ class PlaceEditViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as RoutineMakerApp
-                PlaceEditViewModel(createSavedStateHandle(), app.container.placeRepository)
+                PlaceEditViewModel(
+                    createSavedStateHandle(),
+                    app.container.placeRepository,
+                    app.container.scheduleCoordinator,
+                )
             }
         }
     }

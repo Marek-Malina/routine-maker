@@ -26,6 +26,7 @@
 
         <activity
             android:name=".MainActivity"
+            android:launchMode="singleTop"
             android:exported="true"
             android:theme="@style/Theme.RoutineMaker">
             <intent-filter>
@@ -46,6 +47,10 @@
                 android:value="androidx.startup"
                 tools:node="remove" />
         </provider>
+
+        <receiver
+            android:name=".scheduling.AlarmReceiver"
+            android:exported="false" />
 
         <receiver
             android:name=".location.GeofenceReceiver"

@@ -8,14 +8,15 @@ import sk.routinemaker.data.db.PlaceEntity
 import sk.routinemaker.data.db.PlaceWithRule
 import sk.routinemaker.data.db.RuleEntity
 import sk.routinemaker.location.GeofenceManager
+import sk.routinemaker.scheduling.AlarmScheduler
 import java.time.Clock
 
 class PlaceLimitReachedException : Exception()
 
-/** Krok 5: pribudli GeofenceManager a VisitRepository. `alarmScheduler` pribudne v kroku 7. */
 class PlaceRepository(
     private val db: AppDatabase,
     private val geofenceManager: GeofenceManager,
+    private val alarmScheduler: AlarmScheduler,
     private val visitRepository: VisitRepository,
     private val clock: Clock,
 ) {
@@ -64,9 +65,10 @@ class PlaceRepository(
         return saved.id
     }
 
-    /** Odregistruje zónu a zmaže miesto (kaskáda, R15). */
+    /** Odregistruje zónu, zruší pripomienku, zmaže miesto (kaskáda, R15). */
     suspend fun deletePlace(id: Long) {
         geofenceManager.unregister(id)
+        alarmScheduler.cancelReminder(id)
         dao.delete(id)
     }
 

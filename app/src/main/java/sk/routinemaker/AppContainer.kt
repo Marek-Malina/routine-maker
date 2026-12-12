@@ -8,6 +8,8 @@ import sk.routinemaker.data.repository.PlaceRepository
 import sk.routinemaker.data.repository.SummaryRepository
 import sk.routinemaker.data.repository.VisitRepository
 import sk.routinemaker.location.GeofenceManager
+import sk.routinemaker.notifications.NotificationHelper
+import sk.routinemaker.scheduling.AlarmScheduler
 import sk.routinemaker.scheduling.ScheduleCoordinator
 import sk.routinemaker.system.PermissionChecker
 import java.time.Clock
@@ -23,11 +25,13 @@ class AppContainer(context: Context) {
     ).build()
 
     val geofenceManager = GeofenceManager(context.applicationContext)
+    val alarmScheduler = AlarmScheduler(context.applicationContext, clock)
+    val notificationHelper = NotificationHelper(context.applicationContext)
     val visitRepository = VisitRepository(database.visitDao(), clock)
-    val placeRepository = PlaceRepository(database, geofenceManager, visitRepository, clock)
+    val placeRepository = PlaceRepository(database, geofenceManager, alarmScheduler, visitRepository, clock)
 
     val settings = SettingsStore(context)
     val summaryRepository = SummaryRepository(database, settings, clock)
-    val scheduleCoordinator = ScheduleCoordinator(placeRepository, summaryRepository, settings, clock)
+    val scheduleCoordinator = ScheduleCoordinator(placeRepository, summaryRepository, alarmScheduler, settings, clock)
     val permissionChecker = PermissionChecker(context.applicationContext)
 }

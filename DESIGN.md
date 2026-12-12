@@ -250,6 +250,8 @@ Signatúry sú záväzné. Implementácia ich môže rozšíriť iba o súkromn�
 | `BootReceiver` | 5 | volá iba `reRegisterAll()` | – | volá aj `catchUp()` | – |
 | `ScheduleCoordinator` | 6 | konštruktor bez `alarmScheduler`. Iba `catchUp()`, ktorý robí `finalizeUpTo(včera)`. | – | – | parameter `alarmScheduler`, funkcia `rescheduleToday()`, `catchUp()` volá aj `rescheduleToday()` a `scheduleDailySummary()` |
 | `PlaceEditViewModel.save()` | 2 | uloží cez `PlaceRepository` | – | – | po uložení volá `rescheduleToday()` |
+| `OverviewViewModel` | 4 | stav `permissions`, akcia `refreshPermissions()` (banner) | – | stav `today`, `week`, `weekStart`, akcie `previousWeek()`, `nextWeek()` | – |
+| `PermissionStatus` | 4 | polia `fineLocation`, `backgroundLocation`, `notifications`, `locationEnabled` | – | – | pole `exactAlarms` |
 
 ### 5.1 Konštanty
 
@@ -269,6 +271,7 @@ object RoutineConfig {
     const val REMINDER_MAX_MINUTES = 120
     const val REMINDER_DEFAULT_MINUTES = 30
     val DAILY_SUMMARY_TIME: LocalTime = LocalTime.of(21, 0)      // R12
+    val ALARM_WINDOW: Duration = Duration.ofMinutes(10)          // 6.5, náhrada bez presných alarmov
     val FORGOTTEN_VISIT_CLOSE: LocalTime = LocalTime.of(23, 59)  // O2
 }
 ```
@@ -459,10 +462,17 @@ class VisitRepository(private val dao: VisitDao, private val clock: Clock) {
     /** Kapitola 6.2: uzavrie otvorenú návštevu, kratšiu ako MIN_VISIT zmaže (R1). */
     suspend fun onExit(placeId: Long, at: Instant)
 
-    /** Uzavrie prípadnú otvorenú návštevu časom clock.instant(), napr. pri zmene zóny. */
+    /**
+     * Uzavrie prípadnú otvorenú návštevu časom clock.instant(), napr. pri zmene zóny.
+     * Rovnako ako onExit: ak je kratšia ako MIN_VISIT, zmaže ju (R1).
+     */
     suspend fun closeOpen(placeId: Long)
 
-    /** O2: otvorené návštevy, ktoré začali v deň [date] alebo skôr, uzavrie o FORGOTTEN_VISIT_CLOSE dňa začiatku. */
+    /**
+     * O2: otvorené návštevy, ktoré začali v deň [date] alebo skôr, uzavrie o FORGOTTEN_VISIT_CLOSE dňa začiatku.
+     * R1 sa tu neuplatňuje (návšteva sa nemaže). Platí aj pre návštevu, ktorá ešte trvá cez polnoc –
+     * uzavrie sa o 23:59 dňa začiatku a pokračovanie po polnoci sa nezapíše. Je to zámer.
+     */
     suspend fun closeForgotten(date: LocalDate)
 
     suspend fun isInside(placeId: Long): Boolean
@@ -479,6 +489,7 @@ data class TodayItem(
 
 class SummaryRepository(
     private val db: AppDatabase,
+    private val visitRepository: VisitRepository,          // tá istá inštancia z AppContainer
     private val settings: SettingsStore,
     private val clock: Clock,
 ) {
@@ -512,6 +523,7 @@ data class PermissionStatus(
     val backgroundLocation: Boolean,
     val notifications: Boolean,            // na Android < 13 vždy true
     val locationEnabled: Boolean,          // poloha telefónu zapnutá
+    val exactAlarms: Boolean,              // AlarmManager.canScheduleExactAlarms(); na Android < 12 vždy true
 ) {
     val trackingReady: Boolean get() = fineLocation && backgroundLocation && locationEnabled
 }
@@ -532,9 +544,9 @@ class GeofenceManager(private val context: Context) {
 }
 
 class AlarmScheduler(private val context: Context, private val clock: Clock) {
-    fun scheduleReminder(placeId: Long, at: ZonedDateTime)   // setAndAllowWhileIdle, requestCode = placeId
+    fun scheduleReminder(placeId: Long, at: ZonedDateTime)   // kapitola 6.5, requestCode = placeId
     fun cancelReminder(placeId: Long)
-    fun scheduleDailySummary()                               // najbližšie DAILY_SUMMARY_TIME
+    fun scheduleDailySummary()                               // najbližšie DAILY_SUMMARY_TIME, kapitola 6.5
 }
 
 class ScheduleCoordinator(
@@ -554,7 +566,7 @@ class ScheduleCoordinator(
 class NotificationHelper(private val context: Context) {
     fun createChannels()                                     // „reminders“, „summaries“
     fun showReminder(place: PlaceEntity, arriveBefore: LocalTime)
-    fun showDailySummary(fulfilled: Int, total: Int)
+    fun showDailySummary(fulfilled: Int, total: Int)          // total == 0 → „Dnes nič naplánované“
 }
 ```
 
@@ -634,15 +646,23 @@ Systém po reštarte zabudne zóny aj alarmy. `BootReceiver` preto zavolá `Plac
 
 Operácia je idempotentná. Vďaka dobiehaniu nevadí, ak sa worker oneskorí alebo bol telefón vypnutý.
 
+**Zmena plánu počas týždňa (napr. z A na B).** Každý uzavretý deň má v `DailyResultEntity` vlastnú kópiu typu plánu a cieľa (R10). `WeekCalculator` preto hodnotí každý deň podľa pravidla, ktoré v ten deň platilo: dni s plánom A sa pripočítajú do „naplánované / splnené“ (R9, plán A), dni s plánom B do počtu platných návštev a k požadovaným sa pripočíta posledný známy týždenný cieľ (dnešné pravidlo, inak posledný uložený `weeklyTarget`).
+
 ### 6.5 Pripomienka (5.1, 5.2, R11)
 
 1. `rescheduleToday()` pre každé miesto zruší starý alarm. Ak `ReminderPolicy.reminderTime(...)` vráti čas, ktorý dnes ešte neuplynul, nastaví nový.
-2. Alarm sa nastavuje cez `AlarmManager.setAndAllowWhileIdle`. Funguje aj v úspornom režime a nepotrebuje povolenie na presné alarmy. Odchýlka do 15 minút zodpovedá SPEC.
+2. Spôsob nastavenia alarmu (platí pre pripomienky aj zhrnutie):
+   - ak `AlarmManager.canScheduleExactAlarms()` (povolenie „Budíky a pripomienky“, `SCHEDULE_EXACT_ALARM`) → `setExactAndAllowWhileIdle(RTC_WAKEUP, at)`. Príde presne aj v úspornom režime,
+   - inak → `setWindow(RTC_WAKEUP, at, ALARM_WINDOW)`, okno 10 minút. Mimo úsporného režimu príde do 10 minút, v úspornom režime sa môže oneskoriť. Aplikácia v tom prípade ukáže banner (kapitola 11).
+   - **Nepoužíva sa `setAndAllowWhileIdle`.** Overené v kroku 7: systém mu dáva okno až 75 % času do alarmu, najviac 1 hodinu (zhrnutie o 21:00 prišlo o 22:00, pripomienka prišla až po čase príchodu a už sa nezobrazila). To porušuje K4.3-a a K5.1-a.
+   - `USE_EXACT_ALARM` sa nepoužíva, Google Play ho povoľuje iba budíkom a kalendárom.
 3. `AlarmReceiver` znova overí `ReminderPolicy.shouldNotify(...)` (používateľ mohol medzitým prísť) a až potom zobrazí notifikáciu.
+4. Pripomienka, ktorej čas by vyšiel pred polnocou toho dňa (napr. príchod 0:10 a pripomienka 30 minút vopred), sa nenastaví (`reminderTime` vráti `null`). Je to zámer.
+5. Keď používateľ udelí `SCHEDULE_EXACT_ALARM`, `MainActivity` pri `ON_RESUME` zistí zmenu `exactAlarms` z `false` na `true` a zavolá `ScheduleCoordinator.catchUp()`, ktorý alarmy nastaví znova, už presne.
 
 ### 6.6 Denné zhrnutie (4.3, R12)
 
-Alarm na `DAILY_SUMMARY_TIME`. `AlarmReceiver` zavolá `SummaryRepository.getToday()`. Ako `total` ráta položky so stavom iným ako `NOT_SCHEDULED`, ako `fulfilled` tie so stavom `FULFILLED`. Ak `total > 0`, zobrazí „Dnes X z Y ✓“. Nakoniec naplánuje alarm na ďalší deň.
+Alarm na `DAILY_SUMMARY_TIME` (spôsob nastavenia podľa 6.5). `AlarmReceiver` najprv naplánuje alarm na ďalší deň, potom zavolá `SummaryRepository.getToday()`. Ak neexistuje žiadne miesto, nezobrazí nič (R12). Inak ako `total` ráta položky so stavom iným ako `NOT_SCHEDULED`, ako `fulfilled` tie so stavom `FULFILLED` a zobrazí „Dnes X z Y ✓“, pri `total == 0` „Dnes nič naplánované“.
 
 ## 7. Algoritmus vyhodnotenia dňa (RuleEvaluator.evaluate)
 
@@ -666,16 +686,18 @@ Mapovanie uložených dní na stav pre bodky v týždni: plán A `scheduled && q
 |---|---|---|---|
 | Zaznamenávanie návštev | Geofencing API → `GeofenceReceiver` | Pri vstupe do zóny a odchode | Systém sleduje polohu úsporne, aplikácia nemusí bežať. |
 | Uzavretie dní | WorkManager, periodicky 24 h | Krátko po polnoci a pri spustení aplikácie | Nezáleží na presnom čase, dôležité je, že sa to stane. |
-| Pripomienky | AlarmManager (`setAndAllowWhileIdle`) | Pred časom príchodu | Viazané na konkrétny čas. |
-| Denné zhrnutie | AlarmManager (`setAndAllowWhileIdle`) | 21:00 | Viazané na konkrétny čas. |
+| Pripomienky | AlarmManager (`setExactAndAllowWhileIdle`, bez povolenia `setWindow`, kapitola 6.5) | Pred časom príchodu | Viazané na konkrétny čas, SPEC vyžaduje ± 15 min. |
+| Denné zhrnutie | AlarmManager (ako pripomienky) | 21:00 | Viazané na konkrétny čas, SPEC vyžaduje ± 15 min. |
 | Obnova po reštarte | `BootReceiver` | `BOOT_COMPLETED`, `MY_PACKAGE_REPLACED` | Systém po reštarte zabudne zóny aj alarmy. |
 
 ## 9. Notifikácie
 
 | Kanál | Dôležitosť | Obsah | Kliknutie otvorí |
 |---|---|---|---|
-| `reminders` – „Pripomienky“ | vysoká | „Je 7:30 a ešte nie si v Gym (do 8:00)“ | detail miesta |
-| `summaries` – „Zhrnutia“ | predvolená | „Dnes 2 z 3 ✓“ | obrazovku Dnes |
+| `reminders` – „Pripomienky“ | vysoká | nadpis = názov miesta, text „Príchod do 8:00 – ešte tam nie si“ | detail miesta |
+| `summaries` – „Zhrnutia“ | predvolená | nadpis „Denné zhrnutie“, text „Dnes 2 z 3 ✓“, pri `total == 0` „Dnes nič naplánované“ | obrazovku Dnes |
+
+Názov miesta sa nevkladá do vety s predložkou („v Gym“), lebo by mal nesprávny pád.
 
 ID notifikácie pripomienky = `placeId`, takže nová pripomienka pre to isté miesto nahradí starú. Zhrnutie má pevné ID `0`.
 
@@ -725,10 +747,15 @@ flowchart LR
 | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | poloha, mapa | Onboarding, krok 2 |
 | `ACCESS_BACKGROUND_LOCATION` | geofencing na pozadí | Onboarding, krok 3 – presmerovanie do nastavení (Android 11+) |
 | `POST_NOTIFICATIONS` | pripomienky a zhrnutia | Onboarding, krok 4 (Android 13+) |
+| `SCHEDULE_EXACT_ALARM` | presné pripomienky a zhrnutie (6.5) | Android 12+: v manifeste. Na Android 14+ je pri novej inštalácii vypnuté, používateľ ho zapne cez banner na Prehľade (`Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM`). |
 | `RECEIVE_BOOT_COMPLETED` | obnova po reštarte | iba v manifeste |
 | `INTERNET` | mapové podklady | iba v manifeste |
 
-`MainActivity` pri každom `ON_RESUME` zavolá `PermissionChecker.current()`. Ak `trackingReady` prejde z `false` na `true`, zavolá `PlaceRepository.reRegisterAll()` (K6.3-b).
+`MainActivity` pri každom `ON_RESUME` zavolá `PermissionChecker.current()`:
+- ak je `trackingReady == true` a predchádzajúci známy stav bol `false` **alebo ešte žiadny** (prvá kontrola po spustení), zavolá `PlaceRepository.reRegisterAll()` (K6.3-b). Pri prvej kontrole sa tak zóny obnovia aj vtedy, ak ich systém medzičasom zahodil,
+- ak `exactAlarms` prejde z `false` na `true`, zavolá `ScheduleCoordinator.catchUp()` (6.5).
+
+Prehľad zobrazí banner „Pripomienky môžu meškať – povoľ Budíky a pripomienky“ s tlačidlom do nastavení, ak `!exactAlarms`. Banner o polohe (`!trackingReady`) má prednosť, ak chýbajú obe.
 
 ## 12. Hraničné stavy
 
@@ -749,7 +776,7 @@ flowchart LR
 | Geofence udalosti chodia oneskorene alebo vôbec (úspora batérie u Xiaomi, Samsung, Huawei) | Chýbajúce alebo skrátené návštevy | Zlúčenie R2, čas z polohy udalosti (6.2), overenie na reálnom telefóne v kroku 5. Návod na vypnutie optimalizácie batérie v README. |
 | Používateľ nepovolí „Povoliť vždy“ | Aplikácia nič nezaznamená | Onboarding s vysvetlením (6.1), trvalý banner (6.3). |
 | Chyby v práci s časom (polnoc, letný čas, týždeň) | Nesprávne vyhodnotenie | Injektovaný `Clock`, všetka logika v čistých triedach s unit testami na hraničné časy. |
-| Alarmy oneskorené úsporným režimom | Pripomienka príde neskôr | Tolerancia 15 min v SPEC, `setAndAllowWhileIdle`. |
+| Alarmy oneskorené úsporným režimom | Pripomienka alebo zhrnutie príde neskôr, pripomienka sa môže úplne vynechať | Presné alarmy s povolením `SCHEDULE_EXACT_ALARM`, bez neho `setWindow` s 10-minútovým oknom a banner (6.5, 11). |
 | Zmena schémy databázy počas vývoja | Pád aplikácie po aktualizácii | Schéma sa exportuje. Kým aplikácia nie je vydaná, zmena schémy = zvýšenie verzie + odinštalovanie na zariadení. |
 | Nekompatibilné verzie knižníc | Projekt sa nezostaví | Pevné verzie v kapitole 14, mení sa iba vedome a naraz. |
 
@@ -868,10 +895,17 @@ Kritériá, ktoré závisia od systému (geofencing, reštart, povolenia, notifi
 
 ### Krok 7 – Notifikácie (4.3, 5.1, 5.2)
 
-**Obsah:** `NotificationHelper` (kanály sa vytvárajú v `RoutineMakerApp`), `ReminderPolicy`, `AlarmScheduler`, `AlarmReceiver`, `ScheduleCoordinator.rescheduleToday()` a doplnenie alarmov do `catchUp()`, volanie `rescheduleToday()` po uložení miesta, `cancelReminder` pri zmazaní, otvorenie správnej obrazovky po kliknutí na notifikáciu.
+**Obsah:** `NotificationHelper` (kanály sa vytvárajú v `RoutineMakerApp`), `ReminderPolicy`, `AlarmScheduler`, `AlarmReceiver`, `ScheduleCoordinator.rescheduleToday()` a doplnenie alarmov do `catchUp()`, volanie `rescheduleToday()` po uložení miesta, `cancelReminder` pri zmazaní, otvorenie správnej obrazovky po kliknutí na notifikáciu, presné alarmy a banner `exactAlarms` (6.5, 11).
+
+**Dorovnanie skorších krokov** (DESIGN sa zmenil po ich dokončení, robí sa v kroku 7):
+- `VisitRepository.closeOpen` zmaže návštevu kratšiu ako `MIN_VISIT` (R1, 5.4),
+- `MainActivity` volá `reRegisterAll()` aj pri prvej kontrole, ak je `trackingReady == true` (11),
+- `SummaryRepository` dostáva `VisitRepository` v konštruktore a nevytvára si vlastnú inštanciu (5.4).
 
 **Hotovo, keď:**
 - `ReminderPolicyTest` pokrýva K5.1-b, K5.1-c, K5.2-a,
+- `AlarmSchedulerTest` overuje voľbu `setExactAndAllowWhileIdle` / `setWindow` podľa `canScheduleExactAlarms()`, `VisitRepositoryTest` overuje R1 pri `closeOpen`,
+- v emulátore s udeleným `SCHEDULE_EXACT_ALARM` ukazuje `adb shell dumpsys alarm` pri alarmoch `sk.routinemaker` `window=0`,
 - manuálne v emulátore: pravidlo s časom príchodu o 10 minút a pripomienkou 5 minút vopred → pripomienka príde (K5.1-a). Po simulovanom vstupe do zóny nepríde (K5.1-b),
 - manuálne: čas emulátora nastavený na 20:55 → do 21:15 príde denné zhrnutie a klik otvorí obrazovku Dnes (K4.3-a),
 - po `adb reboot` sú pripomienky aj zhrnutie znova naplánované (`adb shell dumpsys alarm | grep sk.routinemaker`).

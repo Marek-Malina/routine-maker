@@ -100,4 +100,11 @@
     <string name="history_visit_ongoing">%1$s – práve tu</string>
     <string name="history_visit_closed">%1$s – %2$s · %3$s</string>
     <string name="history_duration">%1$d h %2$d min</string>
+
+    <string name="notif_channel_reminders">Pripomienky</string>
+    <string name="notif_channel_summaries">Zhrnutia</string>
+    <string name="notif_reminder_title">Pripomienka</string>
+    <string name="notif_reminder_text">Ešte nie si v %1$s (do %2$s)</string>
+    <string name="notif_summary_title">Denné zhrnutie</string>
+    <string name="notif_summary_text">Dnes %1$d z %2$d ✓</string>
 </resources>
