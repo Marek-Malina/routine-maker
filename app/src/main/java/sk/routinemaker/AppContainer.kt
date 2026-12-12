@@ -5,6 +5,8 @@ import androidx.room.Room
 import sk.routinemaker.data.db.AppDatabase
 import sk.routinemaker.data.prefs.SettingsStore
 import sk.routinemaker.data.repository.PlaceRepository
+import sk.routinemaker.data.repository.VisitRepository
+import sk.routinemaker.location.GeofenceManager
 import sk.routinemaker.system.PermissionChecker
 import java.time.Clock
 
@@ -18,7 +20,9 @@ class AppContainer(context: Context) {
         "routinemaker.db",
     ).build()
 
-    val placeRepository = PlaceRepository(database, clock)
+    val geofenceManager = GeofenceManager(context.applicationContext)
+    val visitRepository = VisitRepository(database.visitDao(), clock)
+    val placeRepository = PlaceRepository(database, geofenceManager, visitRepository, clock)
 
     val settings = SettingsStore(context)
     val permissionChecker = PermissionChecker(context.applicationContext)

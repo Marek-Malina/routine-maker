@@ -78,4 +78,10 @@
     <string name="delete_dialog_text">Zmaže sa miesto, jeho pravidlo, všetky návštevy aj história vyhodnotení. Túto akciu nie je možné vrátiť.</string>
     <string name="delete_dialog_confirm">Zmazať</string>
     <string name="delete_dialog_cancel">Zrušiť</string>
+
+    <string name="history_empty">Zatiaľ nemáš žiadne zaznamenané návštevy.</string>
+    <string name="history_load_older">Načítať staršie</string>
+    <string name="history_visit_ongoing">%1$s – práve tu</string>
+    <string name="history_visit_closed">%1$s – %2$s · %3$s</string>
+    <string name="history_duration">%1$d h %2$d min</string>
 </resources>

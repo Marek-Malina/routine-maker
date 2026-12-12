@@ -7,16 +7,16 @@ import sk.routinemaker.data.db.AppDatabase
 import sk.routinemaker.data.db.PlaceEntity
 import sk.routinemaker.data.db.PlaceWithRule
 import sk.routinemaker.data.db.RuleEntity
+import sk.routinemaker.location.GeofenceManager
 import java.time.Clock
 
 class PlaceLimitReachedException : Exception()
 
-/**
- * Krok 2: bez GeofenceManager, AlarmScheduler a VisitRepository (doplnia sa v krokoch 5 a 7),
- * preto konštruktor zatiaľ prijíma iba [db] a [clock].
- */
+/** Krok 5: pribudli GeofenceManager a VisitRepository. `alarmScheduler` pribudne v kroku 7. */
 class PlaceRepository(
     private val db: AppDatabase,
+    private val geofenceManager: GeofenceManager,
+    private val visitRepository: VisitRepository,
     private val clock: Clock,
 ) {
     private val dao get() = db.placeDao()
@@ -28,25 +28,49 @@ class PlaceRepository(
     suspend fun canAddPlace(): Boolean = dao.count() < RoutineConfig.MAX_PLACES // R14
 
     /**
-     * Nové miesto (place.id == 0) alebo úprava. Place + rule v jednej transakcii.
-     * Pri novom mieste nad limitom PlaceLimitReachedException.
+     * Nové miesto (place.id == 0) alebo úprava. Place + rule v jednej transakcii,
+     * potom registrácia zóny. Ak sa zmenila poloha alebo polomer, najprv
+     * visitRepository.closeOpen(placeId). Pri novom mieste nad limitom PlaceLimitReachedException.
      * @return id miesta
      */
-    suspend fun savePlace(place: PlaceEntity, rule: RuleEntity): Long = db.withTransaction {
-        if (place.id == 0L) {
-            if (!canAddPlace()) throw PlaceLimitReachedException()
-            val id = dao.insertPlace(place.copy(createdAt = clock.instant()))
-            dao.upsertRule(rule.copy(placeId = id))
-            id
-        } else {
-            dao.updatePlace(place)
-            dao.upsertRule(rule.copy(placeId = place.id))
-            place.id
+    suspend fun savePlace(place: PlaceEntity, rule: RuleEntity): Long {
+        if (place.id != 0L) {
+            val old = dao.getById(place.id)?.place
+            if (old != null && (
+                    old.latitude != place.latitude ||
+                        old.longitude != place.longitude ||
+                        old.radiusMeters != place.radiusMeters
+                    )
+            ) {
+                visitRepository.closeOpen(place.id)
+            }
         }
+        val saved = db.withTransaction {
+            if (place.id == 0L) {
+                if (!canAddPlace()) throw PlaceLimitReachedException()
+                val created = place.copy(createdAt = clock.instant())
+                val id = dao.insertPlace(created)
+                dao.upsertRule(rule.copy(placeId = id))
+                created.copy(id = id)
+            } else {
+                dao.updatePlace(place)
+                dao.upsertRule(rule.copy(placeId = place.id))
+                place
+            }
+        }
+        // Zlyhanie registrácie (chýbajúce povolenie, vypnutá poloha) miesto neruší, chyba sa zaloguje
+        // v GeofenceManager. Opätovná registrácia prebehne pri trackingReady (K6.3-b).
+        geofenceManager.register(saved)
+        return saved.id
     }
 
-    /** Zmaže miesto (kaskáda, R15). */
+    /** Odregistruje zónu a zmaže miesto (kaskáda, R15). */
     suspend fun deletePlace(id: Long) {
+        geofenceManager.unregister(id)
         dao.delete(id)
     }
+
+    /** Odstráni a znova pridá všetky zóny (reštart, udelenie povolenia). */
+    suspend fun reRegisterAll(): Result<Unit> =
+        geofenceManager.replaceAll(dao.getAll().map { it.place })
 }
