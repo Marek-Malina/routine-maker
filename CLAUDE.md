@@ -66,6 +66,7 @@ Pevné verzie sú v DESIGN.md, kapitola 14, a v `gradle/libs.versions.toml`. Kľ
 
 - Balík `sk.routinemaker`, štruktúra podľa DESIGN.md, kapitola 3.
 - Identifikátory v kóde anglicky. **Texty UI iba v `res/values/strings.xml`, po slovensky.** Výnimka: `RuleFormatter` (DESIGN.md 5.3).
+- Dátum a čas v UI aj v notifikáciách **vždy po slovensky a v 24-hodinovom formáte**, bez ohľadu na jazyk telefónu (SPEC, nefunkčné požiadavky). Nepoužívať `DateTimeFormatter.ofLocalized…` ani `DateFormat` podľa jazyka zariadenia. Použiť `DateTimeFormatter.ofPattern(…, Locale.forLanguageTag("sk-SK"))`, napr. `H:mm`, `d. M. yyyy`, `EEEE d. MMMM yyyy`.
 - Verejné signatúry presne podľa DESIGN.md, kapitola 5.
 - Čas **vždy** z injektovaného `java.time.Clock`, nikdy `Instant.now()`, `LocalDate.now()` ani `System.currentTimeMillis()` v doméne a repozitároch.
 - Všetky čísla zo SPEC (5 min, 10 min, 150 m, 21:00 …) iba v `RoutineConfig`, nikde inde ako „magické čísla“.
