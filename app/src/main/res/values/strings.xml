@@ -1,3 +1,13 @@
 <resources>
     <string name="app_name">Routine Maker</string>
+
+    <string name="nav_overview">Prehľad</string>
+    <string name="nav_map">Mapa</string>
+    <string name="nav_places">Miesta</string>
+    <string name="nav_history">História</string>
+
+    <string name="screen_overview">Prehľad</string>
+    <string name="screen_map">Mapa</string>
+    <string name="screen_places">Miesta</string>
+    <string name="screen_history">História</string>
 </resources>
