@@ -23,6 +23,13 @@ Kód sa implementuje po krokoch z DESIGN.md, kapitola 16:
 
 Pred krokom 1 musí človek vytvoriť projekt v Android Studio (predpoklad v DESIGN.md, kapitola 16). Pred každým spustením `/implement` musí byť pracovný strom čistý (všetko commitnuté).
 
+### Otvorené body z predchádzajúcich krokov
+
+Tieto body vyplynuli z kontroly kroku 4 a musia sa splniť v uvedených krokoch:
+
+- **Krok 5:** V `MainActivity.checkPermissions()` je vetva pre prechod `trackingReady` z `false` na `true` zatiaľ prázdna (iba komentár). Krok 5 do nej musí doplniť volanie `PlaceRepository.reRegisterAll()` (K6.3-b, DESIGN.md kapitola 11).
+- **Kroky 5 a 6:** `SettingsStore` smie v aplikácii existovať iba raz. Dva objekty nad tým istým súborom by DataStore zhodil s výnimkou. `BootReceiver`, `DailyFinalizeWorker` aj všetok ďalší kód preto musia použiť `(applicationContext as RoutineMakerApp).container.settings`. Nikdy nesmú volať `SettingsStore(context)` samy. Výnimkou sú iba testy.
+
 ## Príkazy
 
 Spúšťajú sa z koreňa repozitára. V Git Bash `./gradlew`, v PowerShell `.\gradlew.bat`.
