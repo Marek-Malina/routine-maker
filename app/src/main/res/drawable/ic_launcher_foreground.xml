@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Jednoduchý špendlík na mape; nahradí sa vlastnou ikonou. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,32c-8.3,0 -15,6.7 -15,15c0,11.3 15,29 15,29s15,-17.7 15,-29C69,38.7 62.3,32 54,32zM54,52.5c-3,0 -5.5,-2.5 -5.5,-5.5s2.5,-5.5 5.5,-5.5s5.5,2.5 5.5,5.5S57,52.5 54,52.5z" />
+</vector>
