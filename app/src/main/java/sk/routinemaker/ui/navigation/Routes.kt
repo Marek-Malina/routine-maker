@@ -1,6 +1,7 @@
 package sk.routinemaker.ui.navigation
 
 object Routes {
+    const val ONBOARDING = "onboarding"
     const val OVERVIEW = "overview"
     const val MAP = "map"
     const val PLACES = "places"

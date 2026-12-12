@@ -13,11 +13,16 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import androidx.navigation.compose.NavHost
@@ -25,6 +30,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import sk.routinemaker.R
+import sk.routinemaker.RoutineMakerApp
+import sk.routinemaker.ui.onboarding.OnboardingScreen
 import sk.routinemaker.ui.history.HistoryScreen
 import sk.routinemaker.ui.map.MapScreen
 import sk.routinemaker.ui.overview.OverviewScreen
@@ -50,15 +57,31 @@ fun NavGraph() {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
+    // K6.1-a: štartovacia trasa sa určí raz, podľa uloženého onboardingCompleted.
+    val settings = (LocalContext.current.applicationContext as RoutineMakerApp).container.settings
+    val completed by settings.onboardingCompleted.collectAsStateWithLifecycle(initialValue = null)
+    var startRoute by remember { mutableStateOf<String?>(null) }
+    if (startRoute == null) {
+        completed?.let { startRoute = if (it) Routes.OVERVIEW else Routes.ONBOARDING }
+    }
+    LaunchedEffect(completed, currentRoute) {
+        if (completed == true && currentRoute == Routes.ONBOARDING) {
+            navController.navigate(Routes.OVERVIEW) {
+                popUpTo(Routes.ONBOARDING) { inclusive = true }
+            }
+        }
+    }
+    val start = startRoute ?: return
+
     Scaffold(
         bottomBar = {
-            NavigationBar {
+            if (currentRoute != Routes.ONBOARDING) NavigationBar {
                 bottomItems.forEach { item ->
                     NavigationBarItem(
                         selected = currentRoute == item.route,
                         onClick = {
                             navController.navigate(item.route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
+                                popUpTo(Routes.OVERVIEW) {
                                     saveState = true
                                 }
                                 launchSingleTop = true
@@ -74,9 +97,10 @@ fun NavGraph() {
     ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = Routes.OVERVIEW,
+            startDestination = start,
             modifier = Modifier.padding(innerPadding),
         ) {
+            composable(Routes.ONBOARDING) { OnboardingScreen() }
             composable(Routes.OVERVIEW) { OverviewScreen() }
             composable(Routes.MAP) {
                 MapScreen(
@@ -89,7 +113,7 @@ fun NavGraph() {
                     onEditPlace = { id -> navController.navigate(Routes.placeEdit(id)) },
                     onAddPlace = {
                         navController.navigate(Routes.MAP) {
-                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            popUpTo(Routes.OVERVIEW) { saveState = true }
                             launchSingleTop = true
                             restoreState = true
                         }

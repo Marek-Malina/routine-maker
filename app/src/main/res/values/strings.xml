@@ -9,6 +9,29 @@
     <string name="screen_overview">Prehľad</string>
     <string name="screen_history">História</string>
 
+    <string name="onboarding_step_counter">Krok %1$d z %2$d</string>
+    <string name="onboarding_intro_title">Vitaj v Routine Maker</string>
+    <string name="onboarding_intro_body">Aplikácia si automaticky všíma, kedy si bol na miestach, ktoré si označil (napríklad posilňovňa), a vyhodnocuje to voči tvojej rutine. Na to potrebuje poznať tvoju polohu. Dáta zostávajú iba v tvojom telefóne.</string>
+    <string name="onboarding_location_title">Poloha</string>
+    <string name="onboarding_location_body">Polohu používame na zobrazenie mapy a na určenie, či si v zóne miesta.</string>
+    <string name="onboarding_location_action">Povoliť polohu</string>
+    <string name="onboarding_background_title">Poloha na pozadí</string>
+    <string name="onboarding_background_body">Aby aplikácia zaznamenala návštevu, aj keď ju nemáš otvorenú, vyber v nastaveniach polohy možnosť „Povoliť vždy“.</string>
+    <string name="onboarding_background_action">Otvoriť nastavenia</string>
+    <string name="onboarding_notifications_title">Notifikácie</string>
+    <string name="onboarding_notifications_body">Notifikácie slúžia na pripomienky pred časom príchodu a na denné zhrnutie.</string>
+    <string name="onboarding_notifications_action">Povoliť notifikácie</string>
+    <string name="onboarding_granted">Povolené ✓</string>
+    <string name="onboarding_next">Ďalej</string>
+    <string name="onboarding_skip">Preskočiť</string>
+    <string name="onboarding_finish">Dokončiť</string>
+    <string name="onboarding_skip_finish">Preskočiť a dokončiť</string>
+
+    <string name="banner_permission_missing">Aplikácia nemá povolenú polohu „Povoliť vždy“, preto nezaznamenáva návštevy.</string>
+    <string name="banner_open_app_settings">Otvoriť nastavenia aplikácie</string>
+    <string name="banner_location_off">Poloha telefónu je vypnutá, preto aplikácia nezaznamenáva návštevy.</string>
+    <string name="banner_open_location_settings">Otvoriť nastavenia polohy</string>
+
     <string name="map_limit_reached">Dosiahol si limit %1$d miest. Ďalšie miesto môžeš pridať po zmazaní niektorého z existujúcich.</string>
 
     <string name="places_empty">Zatiaľ nemáš žiadne miesto. Pridaj ho na mape dlhým podržaním.</string>
