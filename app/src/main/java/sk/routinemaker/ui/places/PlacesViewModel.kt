@@ -12,15 +12,18 @@ import kotlinx.coroutines.launch
 import sk.routinemaker.RoutineMakerApp
 import sk.routinemaker.data.db.PlaceWithRule
 import sk.routinemaker.data.repository.PlaceRepository
+import sk.routinemaker.domain.RuleFormatter
 
-/** Krok 2: iba zoznam miest. Popis pravidla (RuleFormatter) pribudne v kroku 3. */
+/** Zoznam miest: miesto + popis pravidla z [RuleFormatter.summary] (K1.3-a). */
 class PlacesViewModel(repository: PlaceRepository) : ViewModel() {
-    private val _places = MutableStateFlow<List<PlaceWithRule>>(emptyList())
-    val places: StateFlow<List<PlaceWithRule>> = _places.asStateFlow()
+    private val _places = MutableStateFlow<List<Pair<PlaceWithRule, String>>>(emptyList())
+    val places: StateFlow<List<Pair<PlaceWithRule, String>>> = _places.asStateFlow()
 
     init {
         viewModelScope.launch {
-            repository.observePlaces().collect { _places.value = it }
+            repository.observePlaces().collect { list ->
+                _places.value = list.map { it to RuleFormatter.summary(it.rule) }
+            }
         }
     }
 

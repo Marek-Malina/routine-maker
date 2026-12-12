@@ -26,6 +26,31 @@
     <string name="place_edit_error_radius">Polomer musí byť od %1$d do %2$d m.</string>
     <string name="place_edit_error_limit">Dosiahol si limit %1$d miest.</string>
 
+    <string name="rule_title">Pravidlo</string>
+    <string name="rule_arrive_before">Príchod pred %1$d:%2$02d</string>
+    <string name="rule_arrive_none">Bez času príchodu</string>
+    <string name="rule_arrive_set">Nastaviť čas</string>
+    <string name="rule_arrive_clear">Zrušiť čas</string>
+    <string name="rule_time_confirm">OK</string>
+    <string name="rule_min_duration">Minimálna dĺžka pobytu</string>
+    <string name="rule_min_duration_minutes">Minút</string>
+    <string name="rule_plan_days">Konkrétne dni</string>
+    <string name="rule_plan_weekly">X-krát týždenne</string>
+    <string name="rule_times_per_week">Cieľ: %1$d× týždenne</string>
+    <string name="rule_reminder">Pripomienka pred časom príchodu</string>
+    <string name="rule_reminder_minutes">Minút vopred</string>
+    <string name="rule_error_min_duration">Dĺžka musí byť od %1$d do %2$d minút.</string>
+    <string name="rule_error_no_days">Vyber aspoň jeden deň.</string>
+    <string name="rule_error_times_per_week">Cieľ musí byť od %1$d do %2$d.</string>
+    <string name="rule_error_reminder">Pripomienka musí byť %1$d až %2$d minút vopred.</string>
+    <string name="day_short_mon">Po</string>
+    <string name="day_short_tue">Ut</string>
+    <string name="day_short_wed">St</string>
+    <string name="day_short_thu">Št</string>
+    <string name="day_short_fri">Pi</string>
+    <string name="day_short_sat">So</string>
+    <string name="day_short_sun">Ne</string>
+
     <string name="delete_dialog_title">Zmazať miesto?</string>
     <string name="delete_dialog_text">Zmaže sa miesto, jeho pravidlo, všetky návštevy aj história vyhodnotení. Túto akciu nie je možné vrátiť.</string>
     <string name="delete_dialog_confirm">Zmazať</string>

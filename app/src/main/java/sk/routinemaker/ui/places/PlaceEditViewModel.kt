@@ -22,6 +22,12 @@ import sk.routinemaker.domain.PlaceValidator
 import sk.routinemaker.domain.ValidationError
 import java.time.DayOfWeek
 import java.time.Instant
+import java.time.LocalTime
+
+private val DEFAULT_DAYS = setOf(
+    DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY,
+)
+private const val DEFAULT_TIMES_PER_WEEK = 3
 
 /** Všetky polia formulára. [placeId] == 0 = nové miesto. */
 data class PlaceForm(
@@ -30,6 +36,14 @@ data class PlaceForm(
     val latitude: Double = 0.0,
     val longitude: Double = 0.0,
     val radiusMeters: Int = RoutineConfig.RADIUS_DEFAULT,
+    val arriveBefore: LocalTime? = null,
+    val minDurationEnabled: Boolean = false,
+    val minDurationMinutes: Int = RoutineConfig.MIN_DURATION_MIN,
+    val scheduleType: ScheduleType = ScheduleType.DAYS,
+    val daysOfWeek: Set<DayOfWeek> = DEFAULT_DAYS,
+    val timesPerWeek: Int = DEFAULT_TIMES_PER_WEEK,
+    val reminderEnabled: Boolean = true,
+    val reminderMinutesBefore: Int = RoutineConfig.REMINDER_DEFAULT_MINUTES,
     val loaded: Boolean = false,
 )
 
@@ -72,6 +86,14 @@ class PlaceEditViewModel(
                         latitude = loaded.place.latitude,
                         longitude = loaded.place.longitude,
                         radiusMeters = loaded.place.radiusMeters,
+                        arriveBefore = loaded.rule.arriveBefore,
+                        minDurationEnabled = loaded.rule.minDurationMinutes != null,
+                        minDurationMinutes = loaded.rule.minDurationMinutes ?: RoutineConfig.MIN_DURATION_MIN,
+                        scheduleType = loaded.rule.scheduleType,
+                        daysOfWeek = loaded.rule.daysOfWeek,
+                        timesPerWeek = loaded.rule.timesPerWeek ?: DEFAULT_TIMES_PER_WEEK,
+                        reminderEnabled = loaded.rule.reminderEnabled,
+                        reminderMinutesBefore = loaded.rule.reminderMinutesBefore,
                         loaded = true,
                     )
                 }
@@ -101,8 +123,16 @@ class PlaceEditViewModel(
             radiusMeters = f.radiusMeters,
             createdAt = existing?.createdAt ?: Instant.EPOCH, // pri novom mieste nastaví repozitár
         )
-        // Krok 2: nové miesto dostane predvolené pravidlo (plán A, Po – Pi, bez času a dĺžky).
-        val rule = existingRule ?: defaultRule()
+        val rule = RuleEntity(
+            placeId = existingRule?.placeId ?: 0,
+            arriveBefore = f.arriveBefore,
+            minDurationMinutes = if (f.minDurationEnabled) f.minDurationMinutes else null,
+            scheduleType = f.scheduleType,
+            daysOfWeek = f.daysOfWeek,
+            timesPerWeek = if (f.scheduleType == ScheduleType.WEEKLY_COUNT) f.timesPerWeek else null,
+            reminderEnabled = f.reminderEnabled,
+            reminderMinutesBefore = f.reminderMinutesBefore,
+        )
         val errors = PlaceValidator.validate(place, rule)
         _errors.value = errors
         if (errors.isNotEmpty()) return
@@ -129,18 +159,6 @@ class PlaceEditViewModel(
             _saved.value = true
         }
     }
-
-    private fun defaultRule() = RuleEntity(
-        placeId = 0,
-        arriveBefore = null,
-        minDurationMinutes = null,
-        scheduleType = ScheduleType.DAYS,
-        daysOfWeek = setOf(
-            DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
-            DayOfWeek.THURSDAY, DayOfWeek.FRIDAY,
-        ),
-        timesPerWeek = null,
-    )
 
     companion object {
         const val ARG_PLACE_ID = "placeId"

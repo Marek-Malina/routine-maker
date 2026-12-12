@@ -41,9 +41,10 @@ fun PlacesScreen(
             )
         } else {
             LazyColumn(modifier = Modifier.fillMaxSize()) {
-                items(places, key = { it.place.id }) { item ->
+                items(places, key = { it.first.place.id }) { (item, summary) ->
                     ListItem(
                         headlineContent = { Text(item.place.name) },
+                        supportingContent = { Text(summary) },
                         modifier = Modifier.clickable { onEditPlace(item.place.id) },
                     )
                     HorizontalDivider()
