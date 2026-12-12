@@ -35,11 +35,8 @@ class VisitRepository(private val dao: VisitDao, private val clock: Clock) {
         }
     }
 
-    /** Uzavrie prípadnú otvorenú návštevu časom clock.instant(), napr. pri zmene zóny. */
-    suspend fun closeOpen(placeId: Long) {
-        val open = dao.getOpen(placeId) ?: return
-        dao.update(open.copy(exitedAt = clock.instant()))
-    }
+    /** Uzavrie prípadnú otvorenú návštevu časom clock.instant(), napr. pri zmene zóny. Ako onExit (R1). */
+    suspend fun closeOpen(placeId: Long) = onExit(placeId, clock.instant())
 
     /** O2: otvorené návštevy, ktoré začali v deň [date] alebo skôr, uzavrie o FORGOTTEN_VISIT_CLOSE dňa začiatku. */
     suspend fun closeForgotten(date: LocalDate) {

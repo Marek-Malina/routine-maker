@@ -4,6 +4,7 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import sk.routinemaker.RoutineConfig
 import java.time.Clock
 import java.time.ZonedDateTime
@@ -11,9 +12,9 @@ import java.time.ZonedDateTime
 class AlarmScheduler(private val context: Context, private val clock: Clock) {
     private val alarmManager: AlarmManager get() = context.getSystemService(AlarmManager::class.java)
 
-    /** Kapitola 6.5: `setAndAllowWhileIdle` (nepotrebuje povolenie na presné alarmy), requestCode = placeId. */
+    /** Kapitola 6.5: presný alarm, ak je povolený, inak okno ALARM_WINDOW. requestCode = placeId. */
     fun scheduleReminder(placeId: Long, at: ZonedDateTime) {
-        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.toInstant().toEpochMilli(), reminderIntent(placeId))
+        set(at, reminderIntent(placeId))
     }
 
     fun cancelReminder(placeId: Long) {
@@ -25,7 +26,19 @@ class AlarmScheduler(private val context: Context, private val clock: Clock) {
     /** Najbližšie DAILY_SUMMARY_TIME (R12). */
     fun scheduleDailySummary() {
         val at = nextSummaryTime(clock.instant().atZone(clock.zone))
-        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.toInstant().toEpochMilli(), summaryIntent())
+        set(at, summaryIntent())
+    }
+
+    /** Kapitola 6.5: `setAndAllowWhileIdle` sa zámerne nepoužíva (okno až 1 hodina). */
+    private fun set(at: ZonedDateTime, pending: PendingIntent) {
+        val millis = at.toInstant().toEpochMilli()
+        // Na Android < 12 povolenie neexistuje, presné alarmy sú vždy dostupné.
+        val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
+        if (exact) {
+            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, pending)
+        } else {
+            alarmManager.setWindow(AlarmManager.RTC_WAKEUP, millis, RoutineConfig.ALARM_WINDOW.toMillis(), pending)
+        }
     }
 
     private fun reminderIntent(placeId: Long): PendingIntent {

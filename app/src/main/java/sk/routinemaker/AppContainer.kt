@@ -31,7 +31,7 @@ class AppContainer(context: Context) {
     val placeRepository = PlaceRepository(database, geofenceManager, alarmScheduler, visitRepository, clock)
 
     val settings = SettingsStore(context)
-    val summaryRepository = SummaryRepository(database, settings, clock)
+    val summaryRepository = SummaryRepository(database, visitRepository, settings, clock)
     val scheduleCoordinator = ScheduleCoordinator(placeRepository, summaryRepository, alarmScheduler, settings, clock)
     val permissionChecker = PermissionChecker(context.applicationContext)
 }

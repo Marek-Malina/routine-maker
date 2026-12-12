@@ -36,12 +36,10 @@ data class TodayItem(
 
 class SummaryRepository(
     private val db: AppDatabase,
+    private val visitRepository: VisitRepository,          // tá istá inštancia z AppContainer
     private val settings: SettingsStore,
     private val clock: Clock,
 ) {
-    // Konštruktor podľa DESIGN.md 5.4 neobsahuje VisitRepository, preto si ho (bezstavový) vytvára sám.
-    private val visitRepository = VisitRepository(db.visitDao(), clock)
-
     private fun today(): LocalDate = clock.instant().atZone(clock.zone).toLocalDate()
 
     private fun startOf(date: LocalDate): Instant = date.atStartOfDay(clock.zone).toInstant()

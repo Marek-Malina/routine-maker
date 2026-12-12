@@ -19,15 +19,46 @@ import androidx.compose.ui.unit.dp
 import sk.routinemaker.R
 import sk.routinemaker.system.PermissionStatus
 
-/** K6.3-a: upozornenie s tlačidlom do príslušných nastavení. Zobrazí sa, ak `!trackingReady`. */
+/**
+ * K6.3-a: upozornenie s tlačidlom do príslušných nastavení. Zobrazí sa, ak `!trackingReady`.
+ * Ak je poloha v poriadku, ale `!exactAlarms`, ukáže sa banner o presných alarmoch (kapitola 11).
+ * Banner o polohe má prednosť, ak chýbajú obe.
+ */
 @Composable
 fun PermissionBanner(status: PermissionStatus, modifier: Modifier = Modifier) {
-    if (status.trackingReady) return
+    if (status.trackingReady && status.exactAlarms) return
     val context = LocalContext.current
 
     val locationOff = !status.locationEnabled
-    val message = if (locationOff) R.string.banner_location_off else R.string.banner_permission_missing
-    val action = if (locationOff) R.string.banner_open_location_settings else R.string.banner_open_app_settings
+    val message: Int
+    val action: Int
+    val intent: () -> Intent
+    when {
+        !status.trackingReady -> {
+            message = if (locationOff) R.string.banner_location_off else R.string.banner_permission_missing
+            action = if (locationOff) R.string.banner_open_location_settings else R.string.banner_open_app_settings
+            intent = {
+                if (locationOff) {
+                    Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+                } else {
+                    Intent(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.fromParts("package", context.packageName, null),
+                    )
+                }
+            }
+        }
+        else -> {
+            message = R.string.banner_exact_alarms
+            action = R.string.banner_open_alarm_settings
+            intent = {
+                Intent(
+                    Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                    Uri.fromParts("package", context.packageName, null),
+                )
+            }
+        }
+    }
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -41,17 +72,7 @@ fun PermissionBanner(status: PermissionStatus, modifier: Modifier = Modifier) {
             )
             Button(
                 modifier = Modifier.padding(top = 8.dp),
-                onClick = {
-                    val intent = if (locationOff) {
-                        Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
-                    } else {
-                        Intent(
-                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                            Uri.fromParts("package", context.packageName, null),
-                        )
-                    }
-                    context.startActivity(intent)
-                },
+                onClick = { context.startActivity(intent()) },
             ) { Text(stringResource(action)) }
         }
     }

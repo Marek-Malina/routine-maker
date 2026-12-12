@@ -18,5 +18,6 @@ object RoutineConfig {
     const val REMINDER_MAX_MINUTES = 120
     const val REMINDER_DEFAULT_MINUTES = 30
     val DAILY_SUMMARY_TIME: LocalTime = LocalTime.of(21, 0)      // R12
+    val ALARM_WINDOW: Duration = Duration.ofMinutes(10)          // 6.5, náhrada bez presných alarmov
     val FORGOTTEN_VISIT_CLOSE: LocalTime = LocalTime.of(23, 59)  // O2
 }

@@ -57,7 +57,7 @@ class ScheduleCoordinatorTest {
             PlaceEntity(name = "Gym", latitude = 48.0, longitude = 17.0, createdAt = Instant.parse("2026-10-19T04:00:00Z")),
         )
         db.placeDao().upsertRule(RuleEntity(id, null, null, ScheduleType.DAYS, setOf(DayOfWeek.MONDAY), null))
-        val summary = SummaryRepository(db, settings, clock)
+        val summary = SummaryRepository(db, VisitRepository(db.visitDao(), clock), settings, clock)
         val alarms = AlarmScheduler(context, clock)
         val places = PlaceRepository(db, GeofenceManager(context), alarms, VisitRepository(db.visitDao(), clock), clock)
 
@@ -76,7 +76,7 @@ class ScheduleCoordinatorTest {
         db.placeDao().upsertRule(rule(id))
         val alarms = AlarmScheduler(context, clock)
         val places = PlaceRepository(db, GeofenceManager(context), alarms, VisitRepository(db.visitDao(), clock), clock)
-        val coordinator = ScheduleCoordinator(places, SummaryRepository(db, settings, clock), alarms, settings, clock)
+        val coordinator = ScheduleCoordinator(places, SummaryRepository(db, VisitRepository(db.visitDao(), clock), settings, clock), alarms, settings, clock)
         return Triple(coordinator, alarms, id)
     }
 

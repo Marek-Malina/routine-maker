@@ -36,7 +36,7 @@ class NotificationHelper(private val context: Context) {
 
     /** ID notifikácie = placeId, nová pripomienka pre to isté miesto nahradí starú. Kliknutie otvorí detail miesta. */
     fun showReminder(place: PlaceEntity, arriveBefore: LocalTime) {
-        val text = context.getString(R.string.notif_reminder_text, place.name, TIME_FORMAT.format(arriveBefore))
+        val text = context.getString(R.string.notif_reminder_text, TIME_FORMAT.format(arriveBefore))
         val open = Intent(context, MainActivity::class.java)
             .setAction(ACTION_OPEN_PLACE)
             .putExtra(EXTRA_PLACE_ID, place.id)
@@ -44,7 +44,7 @@ class NotificationHelper(private val context: Context) {
         val content = PendingIntent.getActivity(context, place.id.toInt(), open, FLAGS)
         val notification = NotificationCompat.Builder(context, CHANNEL_REMINDERS)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(context.getString(R.string.notif_reminder_title))
+            .setContentTitle(place.name)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -60,10 +60,15 @@ class NotificationHelper(private val context: Context) {
             .setAction(ACTION_OPEN_TODAY)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val content = PendingIntent.getActivity(context, SUMMARY_ID, open, FLAGS)
+        val text = if (total == 0) {
+            context.getString(R.string.notif_summary_none)
+        } else {
+            context.getString(R.string.notif_summary_text, fulfilled, total)
+        }
         val notification = NotificationCompat.Builder(context, CHANNEL_SUMMARIES)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(context.getString(R.string.notif_summary_title))
-            .setContentText(context.getString(R.string.notif_summary_text, fulfilled, total))
+            .setContentText(text)
             .setAutoCancel(true)
             .setContentIntent(content)
             .build()

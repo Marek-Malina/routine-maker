@@ -1,6 +1,7 @@
 package sk.routinemaker.system
 
 import android.Manifest
+import android.app.AlarmManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.LocationManager
@@ -13,6 +14,7 @@ data class PermissionStatus(
     val backgroundLocation: Boolean,
     val notifications: Boolean,            // na Android < 13 vždy true
     val locationEnabled: Boolean,          // poloha telefónu zapnutá
+    val exactAlarms: Boolean,              // AlarmManager.canScheduleExactAlarms(); na Android < 12 vždy true
 ) {
     val trackingReady: Boolean get() = fineLocation && backgroundLocation && locationEnabled
 }
@@ -26,6 +28,8 @@ class PermissionChecker(private val context: Context) {
             notifications = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
                 granted(Manifest.permission.POST_NOTIFICATIONS),
             locationEnabled = LocationManagerCompat.isLocationEnabled(locationManager),
+            exactAlarms = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+                context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms(),
         )
     }
 

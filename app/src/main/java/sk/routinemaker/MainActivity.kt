@@ -22,6 +22,9 @@ class MainActivity : ComponentActivity() {
     /** Posledný známy stav `trackingReady`; `null` pred prvou kontrolou. */
     private var lastTrackingReady: Boolean? = null
 
+    /** Posledný známy stav `exactAlarms`; `null` pred prvou kontrolou. */
+    private var lastExactAlarms: Boolean? = null
+
     /** Požiadavka z kliknutia na notifikáciu (kapitola 9, 10); NavGraph ju spracuje a vynuluje. */
     private var navRequest by mutableStateOf<NavRequest?>(null)
 
@@ -66,11 +69,23 @@ class MainActivity : ComponentActivity() {
 
     private fun checkPermissions() {
         val container = (application as RoutineMakerApp).container
-        val ready = container.permissionChecker.current().trackingReady
-        if (lastTrackingReady == false && ready) {
-            // K6.3-b: povolenie udelené, zóny sa znova zaregistrujú.
+        val status = container.permissionChecker.current()
+        val ready = status.trackingReady
+        if (lastTrackingReady != true && ready) {
+            // K6.3-b: povolenie udelené alebo prvá kontrola po spustení; zóny sa znova zaregistrujú.
             lifecycleScope.launch { container.placeRepository.reRegisterAll() }
         }
         lastTrackingReady = ready
+        if (lastExactAlarms == false && status.exactAlarms) {
+            // 6.5: povolené presné alarmy, alarmy sa nastavia znova, už presne.
+            lifecycleScope.launch {
+                try {
+                    container.scheduleCoordinator.catchUp()
+                } catch (e: Exception) {
+                    Log.w("MainActivity", "catchUp failed", e)
+                }
+            }
+        }
+        lastExactAlarms = status.exactAlarms
     }
 }

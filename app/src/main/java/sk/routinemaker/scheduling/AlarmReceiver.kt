@@ -53,7 +53,8 @@ class AlarmReceiver : BroadcastReceiver() {
         val items = container.summaryRepository.getToday()
         val total = items.count { it.evaluation.status != DayStatus.NOT_SCHEDULED }
         val fulfilled = items.count { it.evaluation.status == DayStatus.FULFILLED }
-        if (total > 0) container.notificationHelper.showDailySummary(fulfilled, total)
+        // R12: bez miest sa nezobrazí nič; pri total == 0 helper ukáže „Dnes nič naplánované“.
+        if (items.isNotEmpty()) container.notificationHelper.showDailySummary(fulfilled, total)
     }
 
     private companion object {

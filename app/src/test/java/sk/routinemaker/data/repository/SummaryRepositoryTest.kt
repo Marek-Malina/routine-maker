@@ -55,7 +55,7 @@ class SummaryRepositoryTest {
             .build()
         settings = SettingsStore(context)
         clock = MutableClock(at(monday.plusDays(1), 10, 0), zone)
-        repo = SummaryRepository(db, settings, clock)
+        repo = SummaryRepository(db, VisitRepository(db.visitDao(), clock), settings, clock)
     }
 
     @After

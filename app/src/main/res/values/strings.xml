@@ -48,6 +48,9 @@
     <string name="banner_location_off">Poloha telefónu je vypnutá, preto aplikácia nezaznamenáva návštevy.</string>
     <string name="banner_open_location_settings">Otvoriť nastavenia polohy</string>
 
+    <string name="banner_exact_alarms">Pripomienky môžu meškať – povoľ Budíky a pripomienky</string>
+    <string name="banner_open_alarm_settings">Otvoriť nastavenia</string>
+
     <string name="map_limit_reached">Dosiahol si limit %1$d miest. Ďalšie miesto môžeš pridať po zmazaní niektorého z existujúcich.</string>
 
     <string name="places_empty">Zatiaľ nemáš žiadne miesto. Pridaj ho na mape dlhým podržaním.</string>
@@ -103,8 +106,8 @@
 
     <string name="notif_channel_reminders">Pripomienky</string>
     <string name="notif_channel_summaries">Zhrnutia</string>
-    <string name="notif_reminder_title">Pripomienka</string>
-    <string name="notif_reminder_text">Ešte nie si v %1$s (do %2$s)</string>
+    <string name="notif_reminder_text">Príchod do %1$s – ešte tam nie si</string>
+    <string name="notif_summary_none">Dnes nič naplánované</string>
     <string name="notif_summary_title">Denné zhrnutie</string>
     <string name="notif_summary_text">Dnes %1$d z %2$d ✓</string>
 </resources>

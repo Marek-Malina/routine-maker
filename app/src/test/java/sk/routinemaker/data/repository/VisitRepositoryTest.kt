@@ -180,6 +180,20 @@ class VisitRepositoryTest {
     }
 
     @Test
+    fun `R1 closeOpen deletes an open visit shorter than 5 minutes`() = runBlocking {
+        repo.onEnter(placeId, now.minusSeconds(2 * 60))
+        repo.closeOpen(placeId)
+        assertEquals(0, visits().size)
+    }
+
+    @Test
+    fun `R1 closeOpen keeps an open visit of exactly 5 minutes`() = runBlocking {
+        repo.onEnter(placeId, now.minusSeconds(5 * 60))
+        repo.closeOpen(placeId)
+        assertEquals(now, visits()[0].exitedAt)
+    }
+
+    @Test
     fun `O2 closeForgotten closes open visit at 23_59 of its start day`() = runBlocking {
         val entered = Instant.parse("2026-10-20T16:30:00Z") // 18:30 lokálne
         db.visitDao().insert(VisitEntity(placeId = placeId, enteredAt = entered, exitedAt = null))
