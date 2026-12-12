@@ -101,7 +101,9 @@ fun NavGraph() {
             modifier = Modifier.padding(innerPadding),
         ) {
             composable(Routes.ONBOARDING) { OnboardingScreen() }
-            composable(Routes.OVERVIEW) { OverviewScreen() }
+            composable(Routes.OVERVIEW) {
+                OverviewScreen(onEditPlace = { id -> navController.navigate(Routes.placeEdit(id)) })
+            }
             composable(Routes.MAP) {
                 MapScreen(
                     onAddPlace = { lat, lng -> navController.navigate(Routes.placeNew(lat, lng)) },

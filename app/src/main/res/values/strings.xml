@@ -7,6 +7,22 @@
     <string name="nav_history">História</string>
 
     <string name="screen_overview">Prehľad</string>
+
+    <string name="overview_tab_today">Dnes</string>
+    <string name="overview_tab_week">Týždeň</string>
+    <string name="overview_today_empty">Zatiaľ nemáš žiadne pravidlo. Pridaj miesto na mape.</string>
+    <string name="overview_progress">%1$d / %2$d</string>
+    <string name="overview_inside">práve tu</string>
+    <string name="overview_week_range">%1$s – %2$s</string>
+    <string name="overview_week_previous">Predchádzajúci týždeň</string>
+    <string name="overview_week_next">Nasledujúci týždeň</string>
+    <string name="overview_week_total">%1$d %%</string>
+    <string name="overview_week_total_none">–</string>
+
+    <string name="status_fulfilled">Splnené</string>
+    <string name="status_pending">Čaká</string>
+    <string name="status_missed">Nesplnené</string>
+    <string name="status_not_scheduled">Nenaplánované</string>
     <string name="screen_history">História</string>
 
     <string name="onboarding_step_counter">Krok %1$d z %2$d</string>

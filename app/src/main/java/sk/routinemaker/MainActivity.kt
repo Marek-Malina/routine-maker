@@ -1,6 +1,7 @@
 package sk.routinemaker
 
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -22,6 +23,14 @@ class MainActivity : ComponentActivity() {
             // DESIGN.md, kapitola 11: kontrola povolení pri každom ON_RESUME.
             override fun onResume(owner: LifecycleOwner) = checkPermissions()
         })
+        // 4.1, 6.4: pri štarte dobehnúť vynechané dni.
+        lifecycleScope.launch {
+            try {
+                (application as RoutineMakerApp).container.scheduleCoordinator.catchUp()
+            } catch (e: Exception) {
+                Log.w("MainActivity", "catchUp failed", e)
+            }
+        }
         setContent {
             RoutineMakerTheme {
                 NavGraph()
