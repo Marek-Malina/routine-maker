@@ -242,6 +242,15 @@ data class VisitWithPlace(
 
 Signatúry sú záväzné. Implementácia ich môže rozšíriť iba o súkromné (`private`) pomocné funkcie. Ak treba verejné rozhranie zmeniť, najprv sa upraví tento dokument.
 
+**Kapitola 5 popisuje konečný stav po kroku 7.** Niektoré triedy vznikajú postupne, pretože ich závislosti pribúdajú až v neskorších krokoch (kapitola 16). Pre ne platí táto tabuľka. Parameter alebo funkcia, ktorá podľa tabuľky ešte nemá existovať, **nie je odchýlka, ak chýba**. Je odchýlkou, ak pribudne skôr. Všetky ostatné triedy majú od kroku, v ktorom vznikajú, rovno konečnú signatúru.
+
+| Trieda | Vzniká v kroku | Stav po vzniku | Doplní sa v kroku 5 | Doplní sa v kroku 6 | Doplní sa v kroku 7 |
+|---|---|---|---|---|---|
+| `PlaceRepository` | 2 | konštruktor `(db, clock)`. Funkcie `observePlaces`, `getPlace`, `canAddPlace`, `savePlace`, `deletePlace` bez práce so zónami. | parametre `geofenceManager`, `visitRepository`, funkcia `reRegisterAll()`. `savePlace` registruje zónu a volá `closeOpen`, `deletePlace` odregistruje zónu. | – | parameter `alarmScheduler`, `deletePlace` volá `cancelReminder` |
+| `BootReceiver` | 5 | volá iba `reRegisterAll()` | – | volá aj `catchUp()` | – |
+| `ScheduleCoordinator` | 6 | konštruktor bez `alarmScheduler`. Iba `catchUp()`, ktorý robí `finalizeUpTo(včera)`. | – | – | parameter `alarmScheduler`, funkcia `rescheduleToday()`, `catchUp()` volá aj `rescheduleToday()` a `scheduleDailySummary()` |
+| `PlaceEditViewModel.save()` | 2 | uloží cez `PlaceRepository` | – | – | po uložení volá `rescheduleToday()` |
+
 ### 5.1 Konštanty
 
 ```kotlin
